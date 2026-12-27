@@ -19,9 +19,12 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\tprograms.stdout\tprograms.executed_lines\n' > "${INTEROP_CALLS}"
 fi
+
+bin_dir="$(cd "$(dirname "$0")" && pwd)"
 
 cd "$1" || exit 1
 
-exec raco make main.rkt
+# Compiles main.rkt as raco make does, with each pass in bin/pass-*.rkt.
+exec racket "${bin_dir}/compile-program.rkt"

@@ -58,7 +58,22 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's feature: `@launched`, then `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout` and `programs.executed_lines`, separated by tabs.
+
+While the program runs, it sends each line of `main.rkt` before the line runs, as `@line_started` and the line.
+A line starts at each form that runs as a step of its own: a form at the top of the module, each form in a body, each branch of an `if`, each clause of a `cond` and each binding of a `let`.
+Several forms on one line make one `@line_started`.
+When a line gives a variable a value, with `define`, `set!`, `let` or an internal `define`, the program sends `@variable_changed`, the line, the name and the value as `print` shows it, cut to 100 characters.
+Procedures are left out, and so are names that a macro made, such as the loop of a `for`.
+Each time a function is called, its first line starts again, and its parameters are sent against that line, so each turn of a `for` or a named `let` sends its variables.
+After 10,000 lines the program sends `@lines_stopped` and the line, and carries on without being traced.
+
+Racket has no hook that is called on each line of compiled code, so `bin/build-program.sh` compiles `main.rkt` with `bin/compile-program.rkt`, which compiles it as `raco make` does.
+On the way it hands the fully expanded module to each pass in `bin/pass-*.rkt`.
+`bin/pass-lines.rkt` puts calls to the procedures in `bin/worlds-line-trace.rkt` between the steps of the expanded code, and a `require` of that file at the top of the module.
+The build copies `bin/worlds-line-trace.rkt` into the program's folder, so the program needs nothing outside its folder.
+A program that doesn't compile gives the same error as before, and so does one that fails at run time, though Racket's list of the places that were running can have more of them.
+A 10,000-line trace of a loop that sets two variables on each turn takes about 0.4 seconds.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
