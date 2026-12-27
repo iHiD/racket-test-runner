@@ -58,7 +58,22 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's feature: `@launched`, then `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout` and `programs.structured_errors`, separated by tabs.
+
+If `main.rkt` doesn't compile, the build also sends the error on the calls pipe as `@error_raised`, with the kind `syntax`, the line, the type, the message, and `file`, `start_column` and `raw`.
+The type is Racket's name for the error, such as `exn:fail:read` for a missing bracket or `exn:fail:syntax:unbound` for a name that isn't defined, and the message is Racket's without the place.
+
+If the program stops with an error that nothing catches, it sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each function in `main.rkt` that was running, innermost first, with the line it was on and its name.
+The type is Racket's name for the error, such as `exn:fail:contract:divide-by-zero`, and the message is the error's message.
+`raw` is what Racket prints, which is printed as before.
+A call that is the last thing a function does takes the place of the function that made it, so the frames leave that function out.
+
+Racket's own list of the places that are running names functions more often than lines, so the line comes from the code instead.
+`bin/build-program.sh` compiles `main.rkt` with `bin/compile-program.rkt`, which compiles it as `raco make` does, and on the way hands the fully expanded module to each pass in `bin/pass-*.rkt`.
+`bin/pass-errors.rkt` puts a continuation mark with the line on each form that runs as a step of its own, and one with the function's name on each function's body.
+The module starts with a call to `worlds-errors-start!`, which puts an error display handler in place that sends the events and then prints the error as Racket does.
+Both are in `bin/worlds-errors.rkt`, which the build copies into the program's folder.
+If `main.rkt` doesn't compile, `bin/compile-program.rkt` calls `compile-failed` in `bin/pass-errors.rkt`, which sends the error, and then fails as `raco make` does.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 

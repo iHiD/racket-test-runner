@@ -1,4 +1,4 @@
-@launched	programs.stdout
+@launched	programs.stdout	programs.structured_errors
 program_started	0
 move	4
 turn_left	5
