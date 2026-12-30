@@ -1,0 +1,11 @@
+@launched	programs.stdout	programs.stdout_per_line
+program_started	0
+@stdout_written	5	Hello, 
+@stdout_written	6	maze
+@stdout_written	9	\n
+move	10
+@stdout_written	11	"a\\tb"
+@stdout_written	12	2 moves\n
+@stdout_written	13	1
+@stdout_written	13	2
+@stdout_written	14	42\n

@@ -1,6 +1,7 @@
-@launched	programs.stdout
+@launched	programs.stdout	programs.stdout_per_line
 program_started	0
 move	4
 turn_left	5
 can_move	6
 move	7
+@stdout_written	8	Finished\n
