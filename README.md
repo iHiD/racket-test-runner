@@ -58,7 +58,7 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout`, `programs.executed_lines` and `programs.structured_errors`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout`, `programs.executed_lines`, `programs.structured_errors` and `programs.stdout_per_line`, separated by tabs.
 
 While the program runs, it sends each line of `main.rkt` before the line runs, as `@line_started` and the line.
 A line starts at each form that runs as a step of its own: a form at the top of the module, each form in a body, each branch of an `if`, each clause of a `cond` and each binding of a `let`.
@@ -89,6 +89,17 @@ Racket's own list of the places that are running names functions more often than
 The module starts with a call to `worlds-errors-start!`, which puts an error display handler in place that sends the events and then prints the error as Racket does.
 Both are in `bin/worlds-errors.rkt`, which the build copies into the program's folder.
 If `main.rkt` doesn't compile, `bin/compile-program.rkt` calls `compile-failed` in `bin/pass-errors.rkt`, which sends the error, and then fails as `raco make` does.
+
+Each print reaches the caller as `@stdout_written`, with the line of `main.rkt` that printed it and the text, in order with the world's calls.
+The text goes to the calls pipe in place of the program's output.
+A print is a call to `display`, `displayln`, `write`, `writeln`, `print`, `println`, `printf`, `fprintf`, `newline`, `write-string`, `write-char`, `write-bytes`, `pretty-print`, `pretty-display` or `pretty-write`, and each call is one event.
+The value that `#lang racket` prints for an expression at the top of the module is one event on that expression's line.
+A print inside a function names the line in the function.
+Anything else written to the output, such as by a library, names the place in `main.rkt` that Racket's context gives, which is often none.
+
+`bin/pass-stdout.rkt` turns each print, such as `(display x)` on line 5, into `(worlds-on-line 5 display x)`, and starts the module with a call to `worlds-stdout-start!`.
+Both are in `bin/worlds-stdout.rkt`, which the build copies into the program's folder.
+`worlds-stdout-start!` puts a port in place of the program's output, and `worlds-on-line` gathers what the print writes to it and sends it as one event.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
