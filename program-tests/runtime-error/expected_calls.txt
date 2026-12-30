@@ -1,0 +1,6 @@
+@launched	programs.stdout	programs.structured_errors
+program_started	0
+move	9
+@error_raised	runtime	6	exn:fail:contract:divide-by-zero	/: division by zero	file	main.rkt	start_column	7	raw	/: division by zero\n  context...:\n   main.rkt:4:0: count-down\n   body of "main.rkt"
+@error_frame_added	6	main.rkt	count-down
+@error_frame_added	7	main.rkt	count-down
