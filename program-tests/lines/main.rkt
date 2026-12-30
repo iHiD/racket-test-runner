@@ -1,0 +1,20 @@
+#lang racket
+(require "maze.rkt")
+
+(define (walk steps)
+  (for ([i steps])
+    (move)
+    (move))
+  (let ([moved (* steps 2)])
+    moved))
+
+(define total (walk 1))
+(let ([doubled (* total 2)]
+      [label "done\there"])
+  (turn-left))
+(define (half n)
+  (define result (/ n 2))
+  result)
+(set! total (half (+ total 2)))
+(when (can-move?)
+  (move))

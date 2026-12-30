@@ -75,13 +75,32 @@ check "maze: output" "$(cat "${work_dir}/output")" "Finished"
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout,program_started 0,move 4,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 4,move 4,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout,program_started 0,move 4,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 4,move 4,"
 check "maze, done: exit code" "${program_exit_code}" 0
+
+echo "lines: each line that runs, and each variable that a line sets"
+build_program program-tests/lines
+check "lines: build exit code" "${build_exit_code}" 0
+check "lines: build output" "$(cat "${work_dir}/build-output")" ""
+rm "${work_dir}/program/main.rkt"
+run_program 'ok\ttrue'
+diff "${work_dir}/received" program-tests/lines/expected_calls.txt || exit_code=1
+check "lines: exit code" "${program_exit_code}" 0
+
+echo "lines: the trace stops after 10,000 lines, and the program carries on"
+mkdir "${work_dir}/long"
+cp program-tests/maze/interop.rkt program-tests/maze/maze.rkt "${work_dir}/long/"
+printf '#lang racket\n(require "maze.rkt")\n(for ([i 20000]) (void))\n(move)\n' > "${work_dir}/long/main.rkt"
+build_program "${work_dir}/long"
+run_program 'ok'
+check "long: line events" "$(grep -c '^@line_started' "${work_dir}/received")" 1
+check "long: last events" "$(tail -n 2 "${work_dir}/received" | tr '\n\t' ', ')" "@lines_stopped 3,move 4,"
+check "long: exit code" "${program_exit_code}" 0
 
 echo "does-not-compile: the compiler's error and exit code come back from the build"
 build_program program-tests/does-not-compile

@@ -21,4 +21,6 @@ COPY --from=builder /usr/share/racket /usr/share/racket
 
 WORKDIR /opt/test-runner
 COPY . .
+# Compiles the build's passes and the modules they copy into each program, so a build loads them compiled.
+RUN raco make bin/compile-program.rkt bin/pass-*.rkt bin/worlds-*.rkt
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
